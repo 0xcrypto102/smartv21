@@ -11,7 +11,7 @@ use instructions::*;
 pub use state::*;
 pub use event::*;
 
-declare_id!("FUBDGjrPeRAXzzxDBhozp6PgiHBPk4gFAYGoab5qZLrp");
+declare_id!("94f9T2tk9gfUhvvAP4WUMbQNj99M6t7T1xDiX73dEfvJ");
 
 #[program]
 pub mod smartv21 {
@@ -21,16 +21,16 @@ pub mod smartv21 {
         ctx: Context<Initialize>,
         syncer: Pubkey,
         verifier: Pubkey,
-        service_fee: u64,
     ) -> Result<()> {
-        instructions::initialize(ctx, syncer, verifier, service_fee)
+        instructions::initialize(ctx, syncer, verifier)
     }
 
     pub fn update_service_fee(
         ctx: Context<UpdateServiceFee>,
-        new_fixed_fee: u64
+        new_fixed_fee: u64, 
+        index: u16
     ) -> Result<()> {
-        instructions::update_service_fee(ctx, new_fixed_fee)
+        instructions::update_service_fee(ctx, new_fixed_fee, index)
     }
 
     pub fn create_liquidity_pool(

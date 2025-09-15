@@ -30,8 +30,7 @@ describe("smartv21", () => {
     
   // verifierKeypair = Keypair.generate();
   let verifierKeypair = Keypair.fromSecretKey(bs58.decode("17GRYSiRk9gUDgt8SM84F419YDaPCWwRsJp3w4e4a9YWChDDnarnUtCKjQnPxaiV6MhFTtrWoSndtbh2zshdDuL"));
-  /*
-  
+ 
   it("Initialize the program", async() => {
     try {
       const [config] = await PublicKey.findProgramAddress(
@@ -42,12 +41,10 @@ describe("smartv21", () => {
         [Buffer.from("vault")],
         program.programId
       );
-      const serviceFee = 0.2 * LAMPORTS_PER_SOL;
 
       const tx = await program.rpc.initialize(
-        syncerKeypair.publicKey,
-        verifierKeypair.publicKey,
-        new anchor.BN(serviceFee), {
+        owner.publicKey,
+        owner.publicKey, {
           accounts: {
             config,
             admin: owner.publicKey,
@@ -64,11 +61,10 @@ describe("smartv21", () => {
       console.log("error:", error);
     }
   });
- 
   it("Deposit wrapped sol to the service vault", async() => {
     try {
       // Warpped sol 
-      await wrap_sol(owner, 2.1);
+      await wrap_sol(owner, 5.1);
       const connection = anchor.getProvider().connection;
       const adminTokenAccount = await getOrCreateAssociatedTokenAccount(connection, owner, NATIVE_MINT, owner.publicKey);
       const [config] = await PublicKey.findProgramAddress(
@@ -80,7 +76,7 @@ describe("smartv21", () => {
         program.programId
       );
       
-      const tx = await program.rpc.deposit(new anchor.BN(2.1 * LAMPORTS_PER_SOL), {
+      const tx = await program.rpc.deposit(new anchor.BN(5.1 * LAMPORTS_PER_SOL), {
         accounts: {
           admin: owner.publicKey,
           config,
@@ -96,6 +92,7 @@ describe("smartv21", () => {
       console.log("error:", error);
     }
   });
+
   it("Create the liquidity pool", async() => {
     try {
       const connection = anchor.getProvider().connection;
@@ -114,8 +111,7 @@ describe("smartv21", () => {
         user,
       );
       console.log(token0,token1);
-      // const token3 =new PublicKey("So11111111111111111111111111111111111111112");
-      // const token4 = new PublicKey("hoMehKwGNXVN9wzw36DjqUeAQWYFfocRJqJc4Jt9Fes");
+
       const [auth] = await getAuthAddress(cpSwapProgram);
       const [poolAddress] = await getPoolAddress(
         configAddress,
@@ -172,13 +168,16 @@ describe("smartv21", () => {
       const loanDuration = 60 * 60 * 24; //1 day
       let initAmount0 = 0;
       let initAmount1 = 0;
+      let solAmount = 0;
 
       if (token0.toBase58() == "So11111111111111111111111111111111111111112") {
-        initAmount0 = 2 * LAMPORTS_PER_SOL;
+        initAmount0 = 5 * LAMPORTS_PER_SOL;
         initAmount1 = 100000 * 1000000000;
+        solAmount = initAmount0 / LAMPORTS_PER_SOL;
       } else {
-        initAmount1 = 2 * LAMPORTS_PER_SOL;
+        initAmount1 = 5 * LAMPORTS_PER_SOL;
         initAmount0 = 100000 * 1000000000;
+        solAmount = initAmount1 / LAMPORTS_PER_SOL;
       }
 
       const [poolLoan] = await PublicKey.findProgramAddress(
@@ -232,7 +231,34 @@ describe("smartv21", () => {
      
    
       const wSolAta = await getOrCreateAssociatedTokenAccount(connection, user, NATIVE_MINT, user.publicKey);
-      const dynamicFee = Number(configData.serviceFee);
+      let dynamicFee = 0;
+
+      switch(solAmount) {
+        case 2:
+          dynamicFee = Number(configData.serviceFee2);
+          break;
+        case 5:
+          dynamicFee = Number(configData.serviceFee5);
+          break;
+        case 10:
+          dynamicFee = Number(configData.serviceFee10);
+          break;
+        case 20:
+          dynamicFee = Number(configData.serviceFee20);
+          break;
+        case 50:
+          dynamicFee = Number(configData.serviceFee50);
+          break;
+        case 100:
+          dynamicFee = Number(configData.serviceFee100);
+          break;
+        case 200:
+          dynamicFee = Number(configData.serviceFee200);
+          break;
+        default:
+          dynamicFee = 0;
+          break;
+      }
 
       console.log("dynamicFee->", dynamicFee);
       
@@ -303,13 +329,11 @@ describe("smartv21", () => {
       console.log("error:", error);
     }
   });
-  */
 
-  /*
   it("Buy tokens on raydium pool", async() => {
     try {
       const token0 = new PublicKey("So11111111111111111111111111111111111111112");
-      const token1 = new PublicKey("hoMehKwGNXVN9wzw36DjqUeAQWYFfocRJqJc4Jt9Fes")
+      const token1 = new PublicKey("4X8qCT5z33T7k4WBo8EnvjN1EZFvNBJqGRwnQ3YKfooy")
       const [poolAddress] = await getPoolAddress(
         configAddress,
         token0,
@@ -394,8 +418,8 @@ describe("smartv21", () => {
         program.programId
       );
 
-       const token0 = new PublicKey("So11111111111111111111111111111111111111112");
-      const token1 = new PublicKey("hoMehKwGNXVN9wzw36DjqUeAQWYFfocRJqJc4Jt9Fes")
+      const token0 = new PublicKey("So11111111111111111111111111111111111111112");
+      const token1 = new PublicKey("4X8qCT5z33T7k4WBo8EnvjN1EZFvNBJqGRwnQ3YKfooy")
       // const token0 = NATIVE_MINT; 
       const token0Program = TOKEN_PROGRAM_ID;
       // const token1 = new PublicKey('Cg2WPRNuyxfT81tGU2xwdwYX5ZEc7v8NqKmmC7SGeHvy');
@@ -502,9 +526,6 @@ describe("smartv21", () => {
       console.log("error:", error);
     }
   });
-  */
-
-  /*
 
   it("Liquidate loan", async()  => {
     try {
@@ -520,7 +541,7 @@ describe("smartv21", () => {
       );
       const token0 = NATIVE_MINT; 
       const token0Program = TOKEN_PROGRAM_ID;
-      const token1 = new PublicKey('47fRyTShN9SQ7MFXTDa6NF6B68pYnxLqo1BLCR5q54uW');
+      const token1 = new PublicKey('4X8qCT5z33T7k4WBo8EnvjN1EZFvNBJqGRwnQ3YKfooy');
       const token1Program = TOKEN_PROGRAM_ID;
 
       const [auth] = await getAuthAddress(cpSwapProgram);
@@ -624,8 +645,6 @@ describe("smartv21", () => {
       console.log("error:", error);
     }
   });
-  */
-  /*
   it("Withdraw wrapped sol to the service vault", async() => {
     try {
       // Warpped sol 
@@ -640,7 +659,7 @@ describe("smartv21", () => {
         program.programId
       );
       
-      const tx = await program.rpc.withdraw(new anchor.BN(2.1 * LAMPORTS_PER_SOL), {
+      const tx = await program.rpc.withdraw(new anchor.BN(0.1 * LAMPORTS_PER_SOL), {
         accounts: {
           admin: owner.publicKey,
           config,
@@ -656,5 +675,4 @@ describe("smartv21", () => {
       console.log("error:", error);
     }
   });
-  */
 });

@@ -4,6 +4,8 @@ use anchor_lang::prelude::*;
 pub enum ErrorCode {
      #[msg("Program is paused")]
     ProgramPaused,
+    #[msg("Invaild fee index")]
+    InvalidFeeIndex,
     #[msg("Loan doesn't have enough sol")]
     InsufficientBalance,
     #[msg("Please deposit the total supply of token")]
