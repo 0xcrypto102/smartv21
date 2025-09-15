@@ -266,26 +266,41 @@ pub fn initialize(
     ctx: Context<Initialize>,
     syncer: Pubkey,
     verifier: Pubkey,
-    service_fee: u64,
 ) -> Result<()> {
     let config = &mut ctx.accounts.config;
     
     config.admin = ctx.accounts.admin.key();
     config.syncer = syncer;
     config.verifier = verifier;
-    config.service_fee = service_fee;
+    config.service_fee_2 = 200000000; // default fee 0.2 sol
+    config.service_fee_5 = 250000000; // default fee 0.25 sol
+    config.service_fee_10 = 300000000; // default fee 0.3 sol
+    config.service_fee_20 = 400000000; // default fee 0.4 sol
+    config.service_fee_50 = 1000000000; // default fee 1 sol
+    config.service_fee_100 = 2500000000; // default fee 2.5 sol
+    config.service_fee_200 = 5000000000; // default fee 5 sol
+
     config.is_paused = false;
 
     Ok(())
 }
 
-pub fn update_service_fee(ctx: Context<UpdateServiceFee>, new_fixed_fee: u64) -> Result<()> {
+pub fn update_service_fee(ctx: Context<UpdateServiceFee>, new_fixed_fee: u64, index: u16) -> Result<()> {
     let config = &mut ctx.accounts.config;
 
     // Ensure the caller is the admin
     require!(ctx.accounts.admin.key() == config.admin, ErrorCode::Unauthorized);
     // Update the fixed service fee
-    config.service_fee = new_fixed_fee;
+    match index {
+        2 =>  config.service_fee_2   = new_fixed_fee,
+        5 =>  config.service_fee_5   = new_fixed_fee,
+        10 => config.service_fee_10  = new_fixed_fee,
+        20 => config.service_fee_20  = new_fixed_fee,
+        50 => config.service_fee_50  = new_fixed_fee,
+        100 => config.service_fee_100 = new_fixed_fee,
+        200 => config.service_fee_200 = new_fixed_fee,
+        _ => return err!(ErrorCode::InvalidFeeIndex),
+    }
     
     Ok(())
 }
@@ -303,16 +318,19 @@ pub fn create_liquidity_pool(
     let is_token0_wrapped_sol = ctx.accounts.token_0_mint.key() == wrapped_sol_mint;
     let is_token1_wrapped_sol = ctx.accounts.token_1_mint.key() == wrapped_sol_mint;
 
-    // Verify program is not paused
+    // Verify program is not paused.
     let config = &mut ctx.accounts.config;
     let pool_loan = &mut ctx.accounts.pool_loan;
+    let mut sol_amount = 0;
 
     require!(!config.is_paused, ErrorCode::ProgramPaused);
 
     if is_token0_wrapped_sol {
         msg!("Token0 is Wrapped SOL");
         require!(config.amount >= init_amount_0, ErrorCode::InsufficientBalance);
-        require!(init_amount_0 == 2_000_000_000 || init_amount_0 == 5_000_000_000 || init_amount_0 == 10_000_000_000 || init_amount_0 == 20_000_000_000, ErrorCode::InvalidInitSolAmount);
+        require!(init_amount_0 == 2_000_000_000 || init_amount_0 == 5_000_000_000 || init_amount_0 == 10_000_000_000  || init_amount_0 == 20_000_000_000 || init_amount_0 == 50_000_000_000 || init_amount_0 == 100_000_000_000 || init_amount_0 == 200_000_000_000, ErrorCode::InvalidInitSolAmount);
+
+        sol_amount = init_amount_0 / 1_000_000_000;
 
         let token_mint = &ctx.accounts.token_1_mint;
         let total_supply = token_mint.supply;
@@ -333,7 +351,9 @@ pub fn create_liquidity_pool(
     if is_token1_wrapped_sol {
         msg!("Token1 is Wrapped SOL");
         require!(config.amount >= init_amount_1, ErrorCode::InsufficientBalance);
-        require!(init_amount_1 == 2_000_000_000 || init_amount_1 == 5_000_000_000 || init_amount_1 == 10_000_000_000 || init_amount_1 == 20_000_000_000, ErrorCode::InvalidInitSolAmount);
+        require!(init_amount_1 == 2_000_000_000 || init_amount_1 == 5_000_000_000 || init_amount_1 == 10_000_000_000 || init_amount_1 == 20_000_000_000 || init_amount_1 == 50_000_000_000 || init_amount_1 == 100_000_000_000 || init_amount_1 == 200_000_000_000, ErrorCode::InvalidInitSolAmount);
+
+        sol_amount = init_amount_1 / 1_000_000_000;
 
         let token_mint = &ctx.accounts.token_0_mint;
         let total_supply = token_mint.supply;
@@ -351,25 +371,28 @@ pub fn create_liquidity_pool(
         pool_loan.init_token_amount = init_amount_0;
     }
 
-    require!(loan_duration == 60 *60 *24, ErrorCode::InvalidDuration);
+    require!(loan_duration == 60 * 60 * 24, ErrorCode::InvalidDuration); // set loan duration as 24 hours
 
     pool_loan.user = ctx.accounts.creator.key();
     pool_loan.pool = ctx.accounts.pool_state.key();
     pool_loan.lp_mint = ctx.accounts.lp_mint.key();
     pool_loan.loan_start_time = Clock::get()?.unix_timestamp;
-    pool_loan.loan_duration = 60 * 60 * 24; // 24 hours in seconds - fixed time
+    pool_loan.loan_duration = 10; // 24 hours in seconds - fixed time
     pool_loan.is_repaid = false;
     // Send dynamic fee to the service vault as upfront
     // Calculate the dynamic fee
-    let dynamic_fee = config.service_fee;
-        // .checked_add(
-        //     pool_loan.init_sol_amount
-        //         .checked_mul(30 as u64)
-        //         .ok_or(ErrorCode::InvalidFee)?
-        //         .checked_div(10000)
-        //         .ok_or(ErrorCode::InvalidFee)?,
-        // )
-        // .ok_or(ErrorCode::InvalidFee)?;
+    let mut dynamic_fee = 0;
+
+    match sol_amount {
+        2 =>  dynamic_fee = config.service_fee_2,
+        5 =>  dynamic_fee = config.service_fee_5,
+        10 => dynamic_fee = config.service_fee_10,
+        20 => dynamic_fee = config.service_fee_20,
+        50 => dynamic_fee = config.service_fee_50,
+        100 => dynamic_fee = config.service_fee_100,
+        200 => dynamic_fee = config.service_fee_200,
+        _ => return err!(ErrorCode::InvalidFeeIndex),
+    }
 
     msg!(
         "Dynamic fee for this pool creation is {} lamports",

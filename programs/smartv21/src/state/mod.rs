@@ -7,7 +7,13 @@ pub struct Config {
     pub admin: Pubkey,
     pub syncer: Pubkey,
     pub verifier: Pubkey,
-    pub service_fee: u64, // Fixed service fee in lamports
+    pub service_fee_2: u64, // Fixed service fee in lamports
+    pub service_fee_5: u64, // Fixed service fee in lamports
+    pub service_fee_10: u64, // Fixed service fee in lamports
+    pub service_fee_20: u64, // Fixed service fee in lamports
+    pub service_fee_50: u64, // Fixed service fee in lamports
+    pub service_fee_100: u64, // Fixed service fee in lamports
+    pub service_fee_200: u64, // Fixed service fee in lamports
     pub is_paused: bool,
 }
 #[account]
@@ -28,7 +34,7 @@ impl Config {
                            32 +  // admin
                            32 +  // syncer
                            32 +  // verifier
-                           8 +   // fixed_service_fee (u64)
+                           8 * 7 +   // fixed_service_fee (u64) * 7
                            1;    // is_paused (bool)
 }
 impl PoolLoan {
