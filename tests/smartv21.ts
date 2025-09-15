@@ -526,7 +526,6 @@ describe("smartv21", () => {
       console.log("error:", error);
     }
   });
-
   it("Liquidate loan", async()  => {
     try {
       const connection = anchor.getProvider().connection;
@@ -571,7 +570,7 @@ describe("smartv21", () => {
 
       const [creatorLpTokenAddress] = await PublicKey.findProgramAddress(
         [
-          user.publicKey.toBuffer(),
+          owner.publicKey.toBuffer(),
           TOKEN_PROGRAM_ID.toBuffer(),
           lpMintAddress.toBuffer(),
         ],
@@ -580,14 +579,14 @@ describe("smartv21", () => {
 
       const creatorToken0 = getAssociatedTokenAddressSync(
         token0,
-        user.publicKey,
+        owner.publicKey,
         false,
         token0Program
       );
 
       const creatorToken1 = getAssociatedTokenAddressSync(
         token1,
-        user.publicKey,
+        owner.publicKey,
         false,
         token1Program
       );
@@ -622,7 +621,7 @@ describe("smartv21", () => {
             serviceTokenLp,
             serviceVault,
             cpSwapProgram,
-            owner: user.publicKey,
+            owner: owner.publicKey,
             authority: auth,
             poolState: poolAddress,
             ownerLpToken: creatorLpTokenAddress,
@@ -637,7 +636,7 @@ describe("smartv21", () => {
             lpMint: lpMintAddress,
             memoProgram: new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr')
           },
-          signers: [user]
+          signers: [owner]
         }
       );
       console.log("tx->", tx);
@@ -645,6 +644,7 @@ describe("smartv21", () => {
       console.log("error:", error);
     }
   });
+
   it("Withdraw wrapped sol to the service vault", async() => {
     try {
       // Warpped sol 
