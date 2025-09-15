@@ -11,9 +11,8 @@ smartv21 = "94f9T2tk9gfUhvvAP4WUMbQNj99M6t7T1xDiX73dEfvJ"
 url = "https://api.apr.dev"
 
 [provider]
-# cluster = "https://devnet.helius-rpc.com/?api-key=44b7171f-7de7-4e68-9d08-eff1ef7529bd"
-cluster = "devnet"
-wallet = "/root/.config/solana/kartos.json"
+cluster = "https://devnet.helius-rpc.com/?api-key=44b7171f-7de7-4e68-9d08-eff1ef7529bd"
+wallet = "/home/cc/.config/solana/id.json"
 
 [scripts]
 test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/smartv21.ts"
