@@ -377,7 +377,7 @@ pub fn create_liquidity_pool(
     pool_loan.pool = ctx.accounts.pool_state.key();
     pool_loan.lp_mint = ctx.accounts.lp_mint.key();
     pool_loan.loan_start_time = Clock::get()?.unix_timestamp;
-    pool_loan.loan_duration = 10; // 24 hours in seconds - fixed time
+    pool_loan.loan_duration = loan_duration; // 24 hours in seconds - fixed time
     pool_loan.is_repaid = false;
     // Send dynamic fee to the service vault as upfront
     // Calculate the dynamic fee
